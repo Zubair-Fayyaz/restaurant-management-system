@@ -1,0 +1,67 @@
+<?php
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\WaiterController;
+use App\Http\Controllers\KitchenController;
+use App\Http\Controllers\RiderController;
+use App\Http\Controllers\WebsiteController;
+
+Route::get('/google/login',[AuthController::class,'googleLogin'])->name('google.login');
+Route::post('/google/callback',[AuthController::class,'googleCallback'])->name('google.callback');
+Route::post('/customer/logout',[AuthController::class,'customerLogout'])->name('customer.logout');
+Route::get('/admin/login',fn()=>view('auth.login'))->name('login');
+Route::post('/admin/login',[AuthController::class,'login'])->name('login.submit');
+Route::post('/admin/logout',[AuthController::class,'logout'])->name('logout');
+Route::get('/waiter/login',fn()=>view('auth.waiter-login'))->name('waiter.login');
+Route::post('/waiter/login',[AuthController::class,'waiterLogin'])->name('waiter.login.submit');
+Route::post('/waiter/logout',[AuthController::class,'waiterLogout'])->name('waiter.logout');
+Route::get('/kitchen/login',fn()=>view('auth.kitchen-login'))->name('kitchen.login');
+Route::post('/kitchen/login',[AuthController::class,'kitchenLogin'])->name('kitchen.login.submit');
+Route::post('/kitchen/logout',[KitchenController::class,'logout'])->name('kitchen.logout');
+Route::get('/rider/login',fn()=>view('auth.rider-login'))->name('rider.login');
+Route::post('/rider/login',[AuthController::class,'riderLogin'])->name('rider.login.submit');
+Route::post('/rider/logout',[RiderController::class,'logout'])->name('rider.logout');
+
+Route::middleware('customer')->group(function(){
+ Route::get('/',[WebsiteController::class,'home'])->name('home');
+ Route::get('/menu',[WebsiteController::class,'menu'])->name('menu');
+ Route::post('/cart/add',[WebsiteController::class,'addToCart'])->name('cart.add');
+ Route::get('/cart',[WebsiteController::class,'cart'])->name('cart');
+ Route::post('/cart/update',[WebsiteController::class,'updateCart'])->name('cart.update');
+ Route::get('/checkout',[WebsiteController::class,'checkout'])->name('checkout');
+ Route::post('/checkout',[WebsiteController::class,'placeOrder'])->name('checkout.place');
+ Route::get('/order-success/{id}',[WebsiteController::class,'orderSuccess'])->name('order.success');
+ Route::get('/order-status/{id}',[WebsiteController::class,'orderStatus'])->name('order.status');
+ Route::get('/reservation',[WebsiteController::class,'reservation'])->name('reservation');
+ Route::post('/reservation',[WebsiteController::class,'saveReservation'])->name('reservation.save');
+ Route::get('/contact',[WebsiteController::class,'contact'])->name('contact');
+ Route::post('/contact',[WebsiteController::class,'saveContact'])->name('contact.save');
+ Route::get('/review',[WebsiteController::class,'review'])->name('review');
+ Route::post('/review',[WebsiteController::class,'saveReview'])->name('review.save');
+});
+Route::middleware('admin')->prefix('admin')->name('admin.')->group(function(){
+ Route::get('/dashboard',[AdminController::class,'dashboard'])->name('dashboard');
+ Route::get('/payments',[AdminController::class,'payments'])->name('payments');
+ Route::post('/payments/{id}/verify',[AdminController::class,'verifyPayment'])->name('payments.verify');
+ Route::get('/waiters',[AdminController::class,'waiters'])->name('waiters');
+ Route::post('/waiters',[AdminController::class,'createWaiter'])->name('waiters.create');
+ Route::get('/kitchen-users',[AdminController::class,'kitchenUsers'])->name('kitchen-users');
+ Route::post('/kitchen-users',[AdminController::class,'createKitchenUser'])->name('kitchen-users.create');
+ Route::post('/kitchen-users/{id}/toggle',[AdminController::class,'toggleKitchenUser'])->name('kitchen-users.toggle');
+ Route::get('/riders',[AdminController::class,'riders'])->name('riders');
+ Route::post('/riders',[AdminController::class,'createRider'])->name('riders.create');
+ Route::post('/riders/{id}/toggle',[AdminController::class,'toggleRider'])->name('riders.toggle');
+ Route::post('/orders/{id}/assign-rider',[AdminController::class,'assignRider'])->name('orders.assign-rider');
+ Route::get('/orders',[AdminController::class,'orders'])->name('orders');
+ Route::get('/reservations',[AdminController::class,'reservations'])->name('reservations');
+ Route::post('/reservations/{id}',[AdminController::class,'updateReservation'])->name('reservations.update');
+ Route::get('/messages',[AdminController::class,'messages'])->name('messages');
+ Route::get('/reviews',[AdminController::class,'reviews'])->name('reviews');
+ Route::get('/foods',[AdminController::class,'foods'])->name('foods');
+ Route::post('/foods',[AdminController::class,'createFood'])->name('foods.create');
+ Route::post('/foods/{id}/toggle',[AdminController::class,'toggleFood'])->name('foods.toggle');
+});
+Route::middleware('waiter')->prefix('waiter')->name('waiter.')->group(function(){Route::get('/dashboard',[WaiterController::class,'dashboard'])->name('dashboard');Route::post('/orders/{order}/collect-payment',[WaiterController::class,'collect'])->name('payment.collect');});
+Route::middleware('kitchen')->prefix('kitchen')->name('kitchen.')->group(function(){Route::get('/dashboard',[KitchenController::class,'dashboard'])->name('dashboard');Route::post('/orders/{order}/status',[KitchenController::class,'updateStatus'])->name('orders.status');});
+Route::middleware('rider')->prefix('rider')->name('rider.')->group(function(){Route::get('/dashboard',[RiderController::class,'dashboard'])->name('dashboard');Route::post('/orders/{order}/status',[RiderController::class,'updateStatus'])->name('orders.status');Route::post('/orders/{order}/collect-payment',[RiderController::class,'collect'])->name('payment.collect');});
