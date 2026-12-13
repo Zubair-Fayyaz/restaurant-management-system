@@ -1,33 +1,31 @@
 # Restaurant Management System
 
-A Laravel-based restaurant ordering and operations platform with customer ordering, staff workflows, payment verification, and reviews.
+A Laravel restaurant operations platform for customers, kitchen teams, waiters, delivery riders, and administrators.
 
 ## Features
 
-- Google sign-in for customers
-- Home page, food menu, cart, checkout, reservations, contact, order tracking, and reviews
-- Dine-in workflow: kitchen preparation → waiter collects payment → admin verifies payment → customer review
-- Takeaway workflow: kitchen preparation → ready for pickup → payment collection → admin verification → customer review
-- Delivery workflow: kitchen preparation → rider assignment → out for delivery → delivered → payment submission → admin verification → customer review
-- Separate admin, kitchen, waiter, and rider portals
-- Menu availability and individual food ratings
-- Admin overview for orders, payments, menu, staff, riders, reservations, messages, and reviews
+- Customer Google sign-in, food menu, cart, checkout, reservations, contact, order tracking, and reviews
+- Separate Admin, Kitchen, Waiter, and Rider portals
+- Dine-in ordering and waiter payment collection
+- Takeaway preparation and counter collection
+- Delivery assignment, rider status tracking, and rider payment submissions
+- Admin approval/rejection of collected payments
+- Customer reviews after payment approval, including dish-specific ratings
+- Menu availability and customer-facing ratings
 - Responsive customer and staff interfaces
 
 ## Technology
 
-- Laravel 13
-- PHP 8.3+
-- MariaDB / MySQL
+- Laravel 13, PHP 8.3+
+- MySQL / MariaDB
 - Composer
-- Vite / npm (for rebuilding frontend assets)
+- Node.js and npm (Vite assets)
 
-## Local installation (Windows / XAMPP)
+## Local development (Windows / XAMPP)
 
-1. Install PHP with Laravel-required extensions, Composer, Node.js, and XAMPP.
-2. Create a MySQL/MariaDB database.
-3. Copy `.env.example` to `.env` and set your local database credentials and Google OAuth Web Client ID.
-4. Install dependencies and generate an app key:
+1. Create a MySQL/MariaDB database.
+2. Copy `.env.example` to `.env`; set database credentials, `APP_URL`, and `GOOGLE_CLIENT_ID`. Never commit `.env`.
+3. Install dependencies and build assets:
 
 ```bat
 composer install
@@ -38,56 +36,40 @@ npm install
 npm run build
 ```
 
-5. For a **new database**, review `database/restaurant_schema.sql` and import its schema-only structure first. Then apply the dated migrations in order as described below.
-6. For an **existing legacy database**, back it up first and run only migrations that are not already recorded in its `migrations` table. Never run `migrate:fresh` or `db:wipe` on a database containing data.
-
-The project includes compatibility migrations for staff/payment workflows, kitchen accounts, legacy user timestamps, delivery/rider workflows, and food-specific review ratings. Check the actual database migration status before applying them. Example:
+4. Back up an existing database and inspect its migration status before applying any migration. For a database already containing the application's legacy restaurant tables, run only migrations that are not yet recorded. Never run `migrate:fresh`, `db:wipe`, or drop tables on a database with data.
 
 ```bat
 php artisan migrate:status
+php artisan migrate --path=database/migrations/2026_12_13_000001_create_waiters_and_payment_verifications.php
+php artisan migrate --path=database/migrations/2026_12_13_000002_create_kitchen_users_table.php
+php artisan migrate --path=database/migrations/2026_12_13_000003_add_updated_at_to_legacy_users.php
+php artisan migrate --path=database/migrations/2026_12_13_000004_add_riders_and_delivery_workflow.php
 php artisan migrate --path=database/migrations/2026_12_14_000005_add_food_id_to_reviews_table.php
 php artisan optimize:clear
 php artisan serve
 ```
 
-Open `http://127.0.0.1:8000`.
+Run only migrations still pending in your database. If your existing database already has a migration recorded, do not run it again. For a new database, review the schema-only SQL file in `database/` before importing it and follow the dated migrations documented above.
 
-## Google sign-in
+Open `http://127.0.0.1:8000`. Configure the same origin in Google Cloud Console for local Google sign-in.
 
-Set `GOOGLE_CLIENT_ID` in `.env`. In Google Cloud Console, configure the exact authorized JavaScript origin and callback/origin required by the implementation and your deployed domain. Never commit OAuth secrets or production credentials.
-
-## Staff portal paths
+## Staff portals
 
 - Admin: `/admin/login`
 - Kitchen: `/kitchen/login`
 - Waiter: `/waiter/login`
 - Rider: `/rider/login`
 
-Create staff accounts from the admin portal. Staff passwords should be stored as hashes. Payment submissions require admin verification.
+Create staff accounts through the authorized admin portal. Payment collection and payment approval are separate: only an admin can approve or reject a submitted payment.
 
 ## Deployment
 
-GitHub stores the source code; **GitHub Pages does not run Laravel/PHP applications**. To make this a live website, deploy it to a PHP-capable hosting provider with PHP 8.3+, Composer, a persistent MySQL/MariaDB database, HTTPS, and a document root pointed at Laravel's `public/` directory.
+GitHub stores the source code; GitHub Pages cannot run Laravel/PHP. Deploy to a PHP-capable host with PHP 8.3+, Composer, MySQL/MariaDB, HTTPS, writable `storage/` and `bootstrap/cache/`, and the web root pointed to Laravel's `public/` directory. Configure production environment variables in the hosting dashboard, update Google OAuth origins/redirect configuration for the production domain, build assets, and run only reviewed pending migrations after a database backup.
 
-Configure production environment variables on the host (never in GitHub), run Composer install in production mode, build frontend assets, run only the required non-destructive migrations after backing up the database, and configure the web server to route requests through `public/index.php`.
+## Repository safety
 
-A public production deployment also needs:
-- A production database and backups
-- HTTPS and correct `APP_URL`
-- Google OAuth authorized domain/origin configuration
-- Secure mail configuration if email notifications are enabled
-- Writable Laravel `storage/` and `bootstrap/cache/`
-- Queue/scheduler workers if enabled by the deployment configuration
+`.env`, credentials, local databases, runtime logs, sessions, cache files, `vendor/`, `node_modules/`, and generated build output should not be committed. The included legacy SQL files are schema-only exports; do not add real customer/order database backups or data dumps. Rotate credentials if they have ever been exposed in a ZIP or screenshot.
 
-## Security and repository hygiene
+## Operational notes
 
-- `.env`, secrets, local databases, runtime logs, `vendor/`, `node_modules/`, and generated build output are excluded from source control.
-- Use `.env.example` only as a template; never put real passwords, API keys, OAuth secrets, or customer data in it.
-- The included SQL file is intended to contain schema only. Do not commit real database backups or customer/order exports.
-- Change any credentials that may previously have been shared in screenshots, chat, or a ZIP archive.
-
-## Important operational notes
-
-- Browser order notifications are shown while the relevant customer page is open; they are not guaranteed push notifications when the browser is closed.
-- Payment collection and payment approval are separate actions. Only an authorized admin should approve or reject submitted payments.
-- Back up existing data before applying migrations. Do not run destructive reset commands on a live or populated database.
+Customer order-status polling and browser alerts work while the order tracking page is open; they are not guaranteed push notifications after the browser closes. Full production payment gateway integration and hosted production operation require separate provider configuration and end-to-end testing.
