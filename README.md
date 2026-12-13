@@ -73,3 +73,17 @@ GitHub stores the source code; GitHub Pages cannot run Laravel/PHP. Deploy to a 
 ## Operational notes
 
 Customer order-status polling and browser alerts work while the order tracking page is open; they are not guaranteed push notifications after the browser closes. Full production payment gateway integration and hosted production operation require separate provider configuration and end-to-end testing.
+
+
+## Browser-based development with GitHub Codespaces
+
+The repository includes a Codespaces development container with PHP 8.3, Composer, Node.js, and a MySQL 8 service. To open a live development workspace:
+
+1. Open the repository on GitHub and select **Code → Codespaces → Create codespace on main**.
+2. Wait for the container setup to finish. It installs dependencies, imports the schema-only development database, applies the project's compatibility migrations, and starts Laravel.
+3. Open the forwarded **8000** port from the **Ports** tab to preview the site in your browser. The preview runs inside your Codespace; it is not a permanent public production deployment.
+4. To test Google sign-in, put your Google Web Client ID in the Codespace .env as GOOGLE_CLIENT_ID=... , then add the Codespaces forwarded HTTPS origin shown in the Ports tab to Google Cloud Console's authorized JavaScript origins. Do not commit .env or OAuth secrets.
+
+The development setup imports only the schema-only SQL file and starts with an empty development database. It does not copy your local XAMPP database or customer/order records. The normal full php artisan migrate command is intentionally not used because the project uses a legacy users table; the setup runs the relevant migrations individually.
+
+GitHub Actions also runs Composer validation, frontend asset compilation, and PHP syntax checks on pushes and pull requests. A green workflow confirms those checks passed; it does not replace end-to-end testing of the restaurant workflows.
